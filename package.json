@@ -1,0 +1,18 @@
+﻿{
+  "name": "discord-bot",
+  "version": "1.0.0",
+  "description": "A modular all-in-one Discord bot: tickets, moderation, AutoMod, AntiNuke, levels, giveaways, backups and more.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "keywords": ["discord", "discord-bot", "discord.js", "moderation", "tickets"],
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1"
+  }
+}

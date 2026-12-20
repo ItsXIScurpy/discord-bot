@@ -1,0 +1,487 @@
+{
+  "token": "", // Bot token from the Discord Developer Portal
+  "clientId": "", // Application ID of the bot
+  "guildId": "", // ID of your server
+
+  "community-server": {
+
+    // ─── Welcome / Leave ─────────────────────────────────────────────────────
+    "welcome": {
+      "enabled": false, // true = welcome and leave messages on, false = off
+      "welcome_channel_id": "", // Channel for the welcome message
+      "welcome_button_channel_id": "", // Channel the "Rules & Verification" button links to
+      "welcome_img_url": "", // Image of the welcome message (empty = server icon)
+      "leave_channel_id": "", // Channel for the leave message (empty = welcome channel)
+      "leave_img_url": "" // Image of the leave message (empty = server icon)
+    },
+
+    // ─── Sticky messages (stay at the bottom of a channel) ───────────────────
+    // As soon as a new message arrives in the channel, the bot deletes the old sticky message and reposts it at the bottom.
+    "sticky_message": {
+      "enabled": false, // false = disabled, true = enabled
+      "delay_seconds": 3, // how long the bot waits after the last message before reposting
+      "messages": [
+        // Per entry: channel_id = channel | gallery_url = image at the very top (empty = no image) | title = heading (optional)
+        // content = message text (max. 2000 characters, Markdown allowed) | footer = small line at the bottom (optional)
+        { "channel_id": "", "gallery_url": "", "title": "📌 Notice", "content": "Please read the rules before you write!", "footer": "" },
+        { "channel_id": "", "gallery_url": "", "title": "", "content": "If you have questions, create a ticket.", "footer": "" }
+      ]
+    },
+
+    // ─── Suggestions (messages in the channel become votable suggestions) ────
+    // Every message in the channel is deleted and reposted as a suggestion with Yes/No buttons and a thread.
+    // With /suggestion accept and /suggestion deny, admins and the roles below accept or deny suggestions.
+    "suggestion": {
+      "enabled": false, // true = on, false = off (without a channel_id it is off anyway)
+      "channel_id": "", // Channel for suggestions (empty = suggestion system off)
+      "mod_role_id": [] // Role IDs allowed to use /suggestion accept and /suggestion deny (administrators always may)
+    },
+
+    // ─── Level system (XP for chatting and voice chat) ───────────────────────
+    // Commands: /rank (your own level or someone else's) and /leaderboard (top 10). Progress is stored in data/levels.json.
+    "level_system": {
+      "enabled": false, // false = off, true = on
+      "level_up_channel_id": "", // Channel for level-up messages (empty = channel where the message was written; voice level-ups need a channel)
+      "announce_level_up": true, // false = no level-up message, XP and roles are still granted
+      "level_up_delete_seconds": 0, // delete the message after this many seconds (0 = stays)
+      "ignored_channels": [], // Channel IDs (text and voice) that give no XP
+      "ignored_roles": [], // Role IDs that do not earn XP
+
+      // Chatting
+      "xp_per_message_min": 15, // minimum XP per message
+      "xp_per_message_max": 25, // maximum XP per message (random between min and max)
+      // Difficulty: XP to go from level n to n+1 = base + step * n + curve * n * n
+      "level_xp_base": 1500, // base cost per level (higher = slower)
+      "level_xp_step": 250, // this much XP is added per level
+      "level_xp_curve": 40, // additional increase that grows strongly at higher levels
+      // Rule of thumb: level 5 is about 11,200 XP in total (roughly 1 week), level 10 about 37,650, level 20 about 176,000
+
+      "message_cooldown_seconds": 60, // no further XP for this long after an XP message (anti-spam)
+
+      // Voice chat
+      "voice_xp_per_minute": 10, // XP per minute in a voice channel (0 = no voice XP)
+      "voice_require_company": true, // true = XP only if at least 2 real users are in the channel
+      "voice_ignore_muted": true, // true = no XP while muted or deafened
+
+      // Role rewards: from this level on the member gets the role (copy entries to add more, empty role_id is ignored)
+      "remove_previous_rewards": false, // true = the previous reward role is removed on level-up
+      "role_rewards": [
+        { "level": 5, "role_id": "" },
+        { "level": 10, "role_id": "" },
+        { "level": 20, "role_id": "" }
+      ]
+    },
+
+    // ─── Sticky roles (roles come back automatically when a member rejoins) ──
+    // The bot remembers the roles of all members (data/sticky_roles.json). If someone leaves and rejoins, they get them back.
+    // Roles the bot may not assign (higher than its own role, bot roles, deleted roles) are skipped.
+    "sticky_roles": {
+      "enabled": false, // false = off, true = on
+      "ignored_roles": [] // Role IDs that are NOT remembered or restored (e.g. booster, mute or event roles)
+    },
+
+    // ─── Auto slowmode (protects channels when many people write at once) ────
+    // If many members write at the same time, the bot raises the slowmode step by step. When it calms down, it lowers it step by step back to the original value.
+    // The bot only changes text channels and needs the "Manage Channels" permission. Messages from bots do not count.
+    "auto_slowmode": {
+      "enabled": false, // false = off, true = on
+      "log_channel_id": "", // Channel for messages when the slowmode changes (empty = no log)
+      "only_channels": [], // only watch these channel IDs (empty = all text channels)
+      "ignored_channels": [], // Channel IDs that are never touched
+
+      // When is a channel considered overloaded? Both must be true at the same time:
+      "window_seconds": 10, // time window in which messages are counted
+      "messages_trigger": 15, // at least this many messages in the window ...
+      "min_users": 3, // ... from at least this many different members (prevents a single spammer from triggering slowmode)
+
+      // Steps in seconds the bot moves up and down through (max. 21600 = 6 h)
+      "steps": [5, 10, 15, 30, 60, 120],
+      "change_cooldown_seconds": 60, // at least this many seconds between two changes (Discord rate-limits channel edits, do not set too low)
+
+      // When is it calm again?
+      "calm_messages": 3, // at most this many messages in the window ...
+      "calm_seconds": 60, // ... for this long in a row, then one step is taken back
+      "check_interval_seconds": 5 // how often the bot checks the channels
+    },
+
+    // ─── Voice roles (roles for being in a voice channel) ────────────────────
+    // Whoever joins a voice channel gets the roles below. Whoever leaves or moves to a channel without that role loses it again.
+    // Warning: The roles configured here are fully managed by the bot and are also removed from members who are not in voice.
+    "voice_roles": {
+      "enabled": false, // false = off, true = on
+      "general_role_id": "", // Role for everyone in any voice channel (empty = none)
+      "camera_role_id": "", // Role while the camera is on (empty = none)
+      "stream_role_id": "", // Role while someone is streaming / sharing their screen (empty = none)
+      "ignore_afk_channel": true, // true = no roles in the AFK channel
+      "ignored_channels": [], // Voice channel IDs that never give roles
+
+      // Own role per voice channel (copy entries to add more, empty IDs are ignored)
+      "channel_roles": [
+        { "channel_id": "", "role_id": "" }
+      ],
+
+      // Own role per category: applies to all voice channels in this category
+      "category_roles": [
+        { "category_id": "", "role_id": "" }
+      ]
+    },
+
+    // ─── Account age (Discord accounts that are too new are removed automatically) ─
+    // If someone joins whose Discord account is younger than the minimum age, they are kicked or banned.
+    // Accounts that are too young get no welcome or leave message. Bots are exempt.
+    "account_age": {
+      "enabled": false, // false = off, true = on
+      "min_age_days": 7, // minimum account age in days
+      "action": "kick", // "kick" = remove (can rejoin once old enough), "ban" = ban permanently
+      "notify_user": true, // true = the user gets a DM with the reason first (if their DMs are open)
+      // Text of the DM. Placeholders: {server} = server name, {min_days} = minimum age, {age} = age of their account
+      "dm_message": "Your Discord account is too new for **{server}** (at least {min_days} days required, yours is {age} old). Please try again later.",
+      "log_channel_id": "", // Channel where every removal is logged (empty = no log)
+      "whitelist_users": [] // User IDs that may join despite a young account
+    },
+
+    // ─── Invite tracker (who invited how many members) ───────────────────────
+    // Commands: /invites (your own invites, for everyone) and /invites-admin (all inviters with pages, administrators only).
+    // The bot uses invite links to detect who brought someone in (data/invites.json). Members who leave no longer count.
+    // The bot needs the "Manage Server" permission for this. Only joins from the moment it is enabled are tracked.
+    "invite_tracker": {
+      "enabled": false, // false = off, true = on
+      "log_channel_id": "", // Channel where every join is reported with the inviter (empty = no log)
+      "inviters_per_page": 2, // /invites-admin: this many inviters per page
+      "max_listed_users": 5 // this many invited users are listed per inviter (the rest: "and X more")
+    }
+  },
+
+  // ─── Extras ────────────────────────────────────────────────────────────────
+  "extras": {
+
+    // ─── Server backups (snapshots of roles, channels and settings) ──────────
+    // Commands (administrators only): /backup create (create a backup) and /backup panel (show, restore or delete backups).
+    // Backed up: server settings, roles (with permissions and order), categories and channels (with permissions), emojis and member roles.
+    // NOT backed up: messages, bans, webhooks, bots and integrations. Backups are stored as files in data/backups/.
+    "server_backup": {
+      "enabled": false, // false = off, true = on
+      "log_channel_id": "", // Channel where backups and restores are reported (empty = no log)
+      "auto_backup_hours": 24, // automatically create a backup every X hours (0 = off, e.g. 24 = daily)
+      "max_backups": 10, // at most this many backups are kept (max. 25), older automatic ones are deleted first
+      "include_member_roles": true, // true = also save which member has which roles (and give them back on restore)
+      "include_emojis": true // true = also back up emojis and restore missing ones
+    },
+
+    // ─── Giveaways (raffles via command) ─────────────────────────────────────
+    // Commands: /giveaway start, /giveaway end (end immediately) and /giveaway reroll (draw again).
+    // Who may manage giveaways: administrators, members with "Manage Server" and the roles listed in role_ids.
+    // Participants click the button under the giveaway. Everything is saved in data/giveaways.json and continues after a restart.
+    "giveaways": {
+      "enabled": false, // false = off, true = on
+      "image_url": "", // Thumbnail shown next to the giveaway text (empty = no image)
+      "max_duration_days": 60, // a giveaway may run at most this long
+      "role_ids": [] // Role IDs that may manage giveaways in addition to administrators and "Manage Server"
+    },
+
+    // ─── Join to Create Voice (private voice channels) ───────────────────────
+    // Whoever joins a hub channel automatically gets their own voice channel and is moved into it.
+    // The owner manages their channel in the channel's chat with /vc-invite, /vc-kick, /vc-ban and /vc-mute.
+    // Everything is saved in data/jtcv.json; after a restart the bot cleans up empty channels.
+    "join_to_create_voice": {
+      "enabled": false, // false = off, true = on
+      "hubs": [ // Hub channels: one per channel type, as many as you like (entries without channel_id are ignored)
+        {
+          "channel_id": "", // ID of the voice channel people join to get their own channel
+          "name": "🔊・{user}", // Name of the new channel, {user} = display name of the owner (empty = default_name)
+          "category_id": "", // Category for the new channels (empty = category of the hub channel)
+          "user_limit": 0, // maximum number of people in the new channel (0 = unlimited, at most 99)
+          "bitrate": 0 // Audio quality in bits per second (0 = server default, at least 8000)
+        }
+      ],
+      "default_name": "🔊・{user}", // Name used when a hub has no name of its own
+      "category_id": "", // Category for all hubs without their own (empty = category of the hub channel)
+      "user_limit": 0, // Limit for all hubs without their own (0 = unlimited)
+      "bitrate": 0, // Audio quality for all hubs without their own (0 = server default)
+      "locked": true, // true = others can see the channel but can only join after /vc-invite, false = anyone may join
+      "delete_when_empty": true, // true = the channel is deleted as soon as it is empty
+      "create_cooldown_seconds": 5, // how long a member must wait before creating another channel (0 = no wait)
+      "owner_loses_rights_when_leaving": true, // true = the owner loses management rights while not in the channel
+      "dm_notifications": true, // true = affected users get a DM on invite, kick, ban and mute
+      "invite_max_uses": 1, // how often an invite link from /vc-invite can be used (0 = unlimited)
+      "invite_max_age_seconds": 300, // how long the invite link is valid (0 = unlimited)
+      "commands": { // disable individual commands (false = off)
+        "invite": true,
+        "kick": true,
+        "ban": true,
+        "mute": true
+      },
+      "owner_permissions": { // Permissions of the owner in their channel (false = do not grant)
+        "stream": true,
+        "manage_channel": true, // rename channel, change limit
+        "manage_permissions": true, // change permissions in the channel
+        "move_members": true,
+        "mute_members": true,
+        "deafen_members": true
+      },
+      "welcome_message": { // Message shown in the chat of the new channel
+        "enabled": true,
+        "title": "Your private channel", // Heading
+        "text": "This channel belongs to you, {owner}.\nUse `/vc-invite`, `/vc-kick`, `/vc-ban` and `/vc-mute` to manage who is in it.\n-# These commands only work in the chat of this channel." // Text, {owner} = mention of the owner, {user} = name
+      }
+    },
+
+    // ─── Team list ───────────────────────────────────────────────────────────
+    // /teamlist (administrators only) posts the team list in the current channel. The message updates itself
+    // whenever someone gains or loses one of the team roles, and periodically. Posted lists are remembered in data/teamlist.json.
+    "teamlist": {
+      "enabled": false, // false = off, true = on
+      "channel_id": "", // Channel where the bot posts or updates the team list itself on startup (empty = only via /teamlist)
+      "roles": [ // Team roles in display order, the most important at the top (at most 16)
+        "",
+        ""
+      ],
+      "title": "Team list", // Heading above the list (empty = none)
+      "image_url": "", // Image at the very top (empty = no image)
+      "refresh_button": true, // true = show a button to refresh manually
+      "refresh_label": "Refresh", // Label of the refresh button
+      "refresh_cooldown_seconds": 60, // how long to wait between two clicks on Refresh
+      "update_interval_minutes": 60, // how often the list updates itself (at least 1)
+      "show_ids": false, // true = also show the ID after each member
+      "show_empty_roles": true, // true = also show roles without members ("No members")
+      "list_member_only_once": false, // true = a member with several team roles is only listed under the highest one
+      "max_members_per_role": 0 // show at most this many members per role, the rest is summarized as "and N more" (0 = all)
+    },
+
+    // ─── Team updates (internal team management via commands) ────────────────
+    // Commands: /team-join, /team-uprank, /team-derank, /team-warn, /team-warn-remove and /team-kick.
+    // Each action grants or removes roles and posts an update in the update channel. You cannot edit yourself with them.
+    // The reason choices and the commands are loaded at startup: restart the bot after changing reasons.
+    "team_update": {
+      "enabled": false, // false = off, true = on
+      "channel_id": "", // Channel where the team updates appear (empty = nothing is posted)
+      "allowed_role_ids": [], // Roles allowed to use the commands (empty = anyone with the "Manage Roles" permission), administrators always may
+      "team_role_ids": [], // Roles that /team-kick removes (empty = the roles from extras.teamlist.roles)
+      "base_role_ids": [ // Roles every team member has: /team-join grants them, /team-kick removes them (not shown in the update)
+        ""
+      ],
+      "footer": "Team Updates", // small text below every update (empty = none)
+      "ping_member": false, // true = the affected user is pinged in the update, false = only visibly mentioned, without notification
+      "titles": { // Heading of the update per action
+        "join": "Team Join",
+        "uprank": "Team Uprank",
+        "derank": "Team Downrank",
+        "warn": "Team Warning",
+        "kick": "Team Kick"
+      },
+      "commands": { // disable individual commands (false = off)
+        "join": true,
+        "uprank": true,
+        "derank": true,
+        "warn": true,
+        "warn_remove": true,
+        "kick": true
+      },
+      "reasons": { // Choices for the "reason" option per command, at most 25 (empty list = free text field)
+        "join": ["Application successful", "Probation started", "Welcome to the team!"],
+        "uprank": ["Great work in the team", "Probation period passed", "Well-deserved promotion", "Congratulations on the promotion!"],
+        "derank": ["Inactivity", "Did not meet expectations", "Rule violation", "Own request (voluntary demotion)"],
+        "warn": ["Inactivity", "Inappropriate behavior", "Incorrect handling of tickets/cases", "Violation of team rules"],
+        "kick": ["Long-term inactivity", "Serious rule violation", "Breach of trust", "Own request (resignation from the team)"]
+      }
+    }
+  },
+
+  "core-features": {
+
+    // ─── Verification ────────────────────────────────────────────────────────
+    "verify": {
+      "enabled": false, // true = verification on (button and /verify), false = off
+      "rules_send_channel": "", // Channel where /verify posts the rules panel
+      "rules_img_url": "", // Image at the top of the rules panel (empty = no image)
+      "unverified_role_id": "", // Role for new members, removed on verification
+      "verified_role_id": "", // Role granted after clicking "Verify"
+      "count_role_id": "", // Role the counter on the button counts (empty = verified_role_id)
+      // Rules shown in the panel (empty list = three generic default rules). Per entry: title and body (Markdown allowed).
+      "rules": [
+        // { "title": "**§1. Conduct**", "body": "> Be respectful. No spam, no advertising." }
+      ]
+    },
+
+    // ─── Moderation (/warn /mute /kick /ban /clear ...) ──────────────────────
+    "moderation": {
+      "enabled": false, // true = moderation commands on, false = off
+      "log_channel_id": "", // Channel where all moderation actions are logged (empty = no log)
+      // Role IDs allowed to use the respective command. Administrators always may.
+      "roles": {
+        "warn":  [], // /warn and /warnings
+        "mute":  [], // /mute and /unmute
+        "kick":  [], // /kick
+        "ban":   [], // /ban and /unban
+        "clear": [] // /clear
+      }
+    },
+
+    // ─── AutoMod ─────────────────────────────────────────────────────────────
+    "automod": {
+      "enabled": false, // true = AutoMod on, false = off
+      "log_channel_id": "", // Channel where every AutoMod violation is logged (empty = no log)
+      "notify_user": true, // true = the user gets a notice in the channel (disappears after 5 s), false = delete silently
+      "ignored_roles": [], // Role IDs AutoMod never checks (administrators are always exempt)
+      "ignored_channels": [], // Channel IDs where AutoMod checks nothing
+
+      // Link filter
+      "blocked_links": {
+        "enabled": false, // false = off, true = on
+        "block_invites": true, // true = always delete Discord invites (discord.gg/...)
+        "allow_domains": [] // allowed domains without https://, e.g. ["youtube.com", "twitch.tv"]
+      },
+
+      // Word filter (only whole words count, case-insensitive)
+      "blocked_words": {
+        "enabled": false, // false = off, true = on
+        "words": [
+          // Sexual / vulgar insults
+          "hurensohn", "hurentochter", "hure", "arschficker", "fotze", "fotzen", "schlampe",
+          "nutte", "flittchen", "schwanzlutscher", "mutterficker", "fickfehler",
+          "wichser", "wichserin", "wixxer", "bitch", "bitches", "biatch", "bitcho",
+          "bimbo", "bitcher", "slut", "scheiße", "scheisse", "fuck you", "kys",
+
+          // Discriminatory insults
+          "spast", "spasti", "mongo", "schwuchtel", "kanacke", "kanaken", "neger",
+          "nigga", "nigger", "nuttensohn", "nuttentochter",
+
+          // Direct, severe personal insults
+          "vollidiot", "vollpfosten", "schwachkopf", "missgeburt", "bastard",
+          "versager", "abschaum", "arschloch", "arschgeige", "hackfresse",
+          "hackfratze", "drecksau", "dreckschwein", "drecksack", "hundesohn",
+          "wichskopf", "wichsgesicht", "kotzbrocken", "analbaron", "analraupe",
+          "analzone", "fettsau", "analfitter", "arschgeburt", "asshole",
+          "fottsau", "kotzgeburt",
+
+          // Insulting commands
+          "fick dich", "halt die fresse", "verpiss dich", "leck mich am arsch"
+        ]
+      },
+
+      // Mention filter
+      "mass_mentions": {
+        "enabled": false, // false = off, true = on
+        "max_mentions": 5 // maximum mentions allowed per message (users + roles + @everyone), more = delete
+      },
+
+      // Caps filter (too many capital letters)
+      "caps": {
+        "enabled": false, // false = off, true = on
+        "min_length": 10, // only check from this many letters (short messages like "OK" are left alone)
+        "max_percent": 70 // maximum share of capital letters in percent
+      },
+
+      // Flood protection (message spam)
+      "spam": {
+        "enabled": false, // false = off, true = on
+        "max_messages": 5, // more than this many messages ...
+        "interval_seconds": 5, // ... within this many seconds count as spam
+        "timeout_minutes": 5 // mute duration in minutes (max. 40320 = 28 days), 0 = delete only
+      },
+
+      // Anti ghost ping: logs deleted messages that mentioned a user, a role or @everyone/@here (administrators are logged here too)
+      "ghost_ping": {
+        "enabled": false, // false = off, true = on
+        "log_channel_id": "", // Channel for ghost ping messages (empty = log_channel_id of AutoMod above)
+        "ignore_self_mentions": true, // true = mentioning yourself and deleting it does not count
+        "ignore_bot_mentions": false, // true = mentions of bots do not count
+        "ignored_channels": [], // Channel IDs not checked for ghost pings
+        "ignored_roles": [] // Role IDs whose messages are not checked
+      },
+
+      // Rules per channel (copy entries to add more, empty channel_id is ignored)
+      // mode: "images_only" = only messages with an image are allowed
+      //       "commands_only" = only bot messages/slash commands, user messages are deleted
+      // command_prefix: optional, messages starting with this (e.g. "!") stay allowed in commands_only
+      "channel_rules": [
+        { "channel_id": "", "mode": "images_only" },
+        { "channel_id": "", "mode": "commands_only", "command_prefix": "" }
+      ]
+    },
+
+    // ─── Honeypot (trap channel) ─────────────────────────────────────────────
+    // If someone writes in a trap channel, they are automatically kicked or banned. Meant for hacked accounts and spam bots that write in every channel.
+    // Create a channel for it (ideally visible to everyone, with a notice "DO NOT WRITE - automatic ban") and enter it below.
+    "honeypot": {
+      "enabled": false, // false = off, true = on
+      "channel_ids": [], // Channel IDs of the traps (empty IDs are ignored)
+      "post_notice": true, // true = the bot posts a notice in the trap channels on startup (updated on the next start, not posted twice)
+      "action": "ban", // "ban" = ban permanently, "kick" = remove, "timeout" = mute (duration: timeout_minutes)
+      "delete_message_seconds": 7200, // delete the user's messages from the last X seconds server-wide (0 = nothing, max. 604800 = 7 days, 7200 = 2 hours)
+      "timeout_minutes": 1440, // only for "timeout": duration in minutes (1440 = 1 day, max. 40320 = 28 days)
+      "notify_user": true, // true = the user gets a DM first (if their DMs are open)
+      "dm_message": "You wrote in a trap channel on **{server}**. Normally only hacked accounts or bots do that, so you were punished automatically.", // {server} = server name
+      "log_channel_id": "", // Channel where every hit is logged (empty = no log)
+      "ignore_admins": true, // true = administrators are never punished (e.g. during setup)
+      "whitelist_roles": [], // Role IDs that are never punished (e.g. team)
+      "whitelist_users": [] // User IDs that are never punished
+    },
+
+    // ─── Bot bio (profile and status of the bot) ─────────────────────────────
+    // Placeholders in all texts: {server} = server name, {members} = member count, {channels} = channel count, {bot} = name of the bot
+    "bot_bio": {
+      "enabled": false, // false = bio and status are not touched
+      // "About me" in the bot's profile (max. 400 characters, Markdown allowed). Set on startup.
+      "description": "Hey, I'm **{bot}**, the heart of **{server}**. 🎫 Tickets & support, ✅ verification, 🛡️ moderation & raid protection – I keep the place safe and clean. If you have questions, just create a ticket, the team is there for you! 💜",
+      "status": "online", // online, idle (away), dnd (do not disturb) or invisible
+      "rotate_seconds": 30, // with several activities: how often it switches (at least 15)
+      // Activities under the bot's name. type: playing, watching, listening, competing or custom (free text)
+      "activities": [
+        { "type": "watching", "text": "over {members} members" },
+        { "type": "playing", "text": "with tickets on {server}" },
+        { "type": "listening", "text": "your questions" },
+        { "type": "custom", "text": "🛡️ Your server is safe with me" }
+      ]
+    },
+
+    // ─── AntiNuke (protection against server destruction) ────────────────────
+    // Every dangerous action (deleting a channel/role, banning, ...) earns points. Points decay over time.
+    // If a user reaches the threshold, they are quarantined (instead of an instant ban) and their actions are reverted.
+    "antinuke": {
+      "enabled": false, // false = off, true = on
+      "log_channel_id": "", // Channel for AntiNuke messages (empty = no log)
+      "notify_owner": true, // true = the server owner gets a DM on a quarantine
+      "ignore_admins": true, // true = anyone with the Administrator permission is never scored, false = admins are watched too
+      "whitelist_users": [], // User IDs that are never scored (the server owner and the bot itself are always exempt)
+      "whitelist_roles": [], // Role IDs that are never scored
+      "quarantine_role_id": "", // Role for quarantine (empty = a "Quarantine" role is created automatically)
+      "timeout_quarantine": true, // true = additionally a 28-day timeout while quarantined
+      "threshold": 10, // from this threat value on, the user is quarantined
+      "half_life_seconds": 60, // after this many seconds the value is only half as high
+      "restore_window_seconds": 300, // actions from the last X seconds are reverted on a quarantine
+      // Points per action (higher = more dangerous)
+      "weights": {
+        "channel_delete": 4, // channel deleted (is restored)
+        "channel_create": 1, // channel created (is deleted)
+        "role_delete": 4, // role deleted (is restored)
+        "role_create": 1, // role created (is deleted)
+        "role_permission_grant": 5, // role gets dangerous permissions, e.g. Administrator (are reset)
+        "dangerous_role_assign": 3, // user gets a role with dangerous permissions (is removed)
+        "member_ban": 3, // user banned (is unbanned)
+        "member_kick": 2, // user kicked (cannot be undone)
+        "webhook_create": 2, // webhook created (is deleted)
+        "bot_add": 6 // bot added (is kicked)
+      }
+    },
+
+    // ─── Tickets ─────────────────────────────────────────────────────────────
+    "tickets": {
+      "enabled": false, // true = new tickets can be created, false = off (existing tickets can still be closed)
+      "ticket_send_channel": "", // Channel where /ticket-panel posts the ticket panel
+      "ticket_closed_category": "", // Category closed tickets are moved to
+      "ticket_transcript_channel": "", // Channel where transcripts are stored
+      "ticket_rating_channel": "", // Channel where ratings appear
+      "panel_image_url": "", // Banner image at the top of the ticket panel (empty = no image)
+      "panel_thumbnail_url": "", // Thumbnail next to the category list (empty = server icon)
+      "rating_image_url": "", // Image at the top of rating messages (empty = no image)
+
+      // Per ticket type: category_id = category for new tickets (empty = first category of the server)
+      //                  support_roles = team role IDs: see the tickets and may use /ticket-add, /ticket-remove, /ticket-rename
+      "general":     { "category_id": "", "support_roles": [] },
+      "giveaway":    { "category_id": "", "support_roles": [] },
+      "purchase":    { "category_id": "", "support_roles": [] },
+      "partnership": { "category_id": "", "support_roles": [] }
+    }
+  }
+}
