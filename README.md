@@ -36,7 +36,7 @@ A modular, all-in-one Discord bot built with [discord.js](https://discord.js.org
 **2. Install and configure**
 
 ```bash
-git clone https://github.com/itsxiscurpy/discord-bot.git
+git clone https://github.com/ItsXIScurpy/discord-bot.git
 cd discord-bot
 npm install
 cp config.example.json config.json      # Windows: copy config.example.json config.json
